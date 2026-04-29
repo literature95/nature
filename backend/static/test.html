@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nature-AI LLM 测试页面</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 0;
+            margin-bottom: 30px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .test-section {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .test-section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .response-container {
+            background: #f8f9fa;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .provider-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .provider-card {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            transition: all 0.3s;
+        }
+
+        .provider-card.active {
+            border-color: #667eea;
+            background: #f0f3ff;
+        }
+
+        .provider-card h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .provider-card .info {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .streaming-content {
+            animation: typing 1s steps(40, end);
+        }
+
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-size: 16px;
+            color: #666;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab.active {
+            color: #667eea;
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Nature-AI LLM 测试平台</h1>
+            <p class="subtitle">基于 cc-switch 架构的模型 API 接入模块测试</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('providers')">提供商管理</button>
+            <button class="tab" onclick="switchTab('chat')">聊天测试</button>
+            <button class="tab" onclick="switchTab('stream')">流式测试</button>
+            <button class="tab" onclick="switchTab('batch')">批量测试</button>
+        </div>
+
+        <!-- 提供商管理标签页 -->
+        <div id="providers-tab" class="tab-content active">
+            <div class="test-section">
+                <h2>提供商列表 <span id="provider-status" class="status loading">加载中...</span></h2>
+                <button onclick="loadProviders()">刷新列表</button>
+                <div id="providers-list" class="provider-list"></div>
+            </div>
+
+            <div class="test-section">
+                <h2>切换提供商</h2>
+                <div class="form-group">
+                    <label for="provider-select">选择提供商：</label>
+                    <select id="provider-select"></select>
+                </div>
+                <button onclick="switchProvider()">切换</button>
+                <div id="switch-response" class="response-container" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- 聊天测试标签页 -->
+        <div id="chat-tab" class="tab-content">
+            <div class="test-section">
+                <h2>聊天补全测试</h2>
+                <div class="form-group">
+                    <label for="chat-prompt">提示词：</label>
+                    <textarea id="chat-prompt" placeholder="请输入您想要测试的提示词...">你好，请用一句话介绍自己</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="chat-model">模型：</label>
+                    <select id="chat-model">
+                        <option value="gpt-4-turbo-preview">GPT-4 Turbo</option>
+                        <option value="gpt-3.5-turbo">GPT-3.5</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="chat-temperature">Temperature：</label>
+                    <input type="number" id="chat-temperature" value="0.7" min="0" max="2" step="0.1">
+                </div>
+                <button onclick="testChat()">发送请求</button>
+                <button onclick="clearChatResponse()">清除</button>
+                <div id="chat-response" class="response-container" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- 流式测试标签页 -->
+        <div id="stream-tab" class="tab-content">
+            <div class="test-section">
+                <h2>流式聊天测试</h2>
+                <div class="form-group">
+                    <label for="stream-prompt">提示词：</label>
+                    <textarea id="stream-prompt" placeholder="请输入您想要测试的提示词...">请写一个简短的科幻故事开头</textarea>
+                </div>
+                <button onclick="testStreaming()">开始流式输出</button>
+                <button onclick="clearStreamResponse()">清除</button>
+                <div id="stream-response" class="response-container" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- 批量测试标签页 -->
+        <div id="batch-tab" class="tab-content">
+            <div class="test-section">
+                <h2>批量测试</h2>
+                <div class="form-group">
+                    <label>测试数量：</label>
+                    <input type="number" id="batch-count" value="5" min="1" max="20">
+                </div>
+                <div class="form-group">
+                    <label>并发数：</label>
+                    <input type="number" id="batch-concurrent" value="3" min="1" max="10">
+                </div>
+                <button onclick="testBatch()">开始批量测试</button>
+                <button onclick="clearBatchResponse()">清除</button>
+                <div id="batch-response" class="response-container" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let currentTab = 'providers';
+
+        function switchTab(tabName) {
+            // 切换标签样式
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            event.target.classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+
+            currentTab = tabName;
+
+            // 根据标签加载相应内容
+            if (tabName === 'providers') {
+                loadProviders();
+            }
+        }
+
+        async function apiCall(endpoint, options = {}) {
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                return await response.json();
+            } catch (error) {
+                console.error('API call failed:', error);
+                throw error;
+            }
+        }
+
+        // 提供商管理功能
+        async function loadProviders() {
+            try {
+                const statusEl = document.getElementById('provider-status');
+                statusEl.textContent = '加载中...';
+                statusEl.className = 'status loading';
+
+                const data = await apiCall('/llm/providers/');
+
+                // 更新状态
+                statusEl.textContent = `已加载 ${data.providers.length} 个提供商`;
+                statusEl.className = data.current === data.providers[0] ? 'status success' : 'status loading';
+
+                // 更新提供商列表
+                const providersList = document.getElementById('providers-list');
+                providersList.innerHTML = '';
+
+                data.providers.forEach(providerId => {
+                    const card = document.createElement('div');
+                    card.className = `provider-card ${providerId === data.current ? 'active' : ''}`;
+                    card.innerHTML = `
+                        <h3>${providerId} ${providerId === data.current ? '✅' : ''}</h3>
+                        <div class="info">ID: ${providerId}</div>
+                        <div class="info">状态: ${providerId === data.current ? '当前使用' : '待机'}</div>
+                    `;
+                    providersList.appendChild(card);
+                });
+
+                // 更新切换下拉框
+                const select = document.getElementById('provider-select');
+                select.innerHTML = '';
+                data.providers.forEach(providerId => {
+                    const option = document.createElement('option');
+                    option.value = providerId;
+                    option.textContent = providerId;
+                    select.appendChild(option);
+                });
+
+            } catch (error) {
+                const statusEl = document.getElementById('provider-status');
+                statusEl.textContent = '加载失败';
+                statusEl.className = 'status error';
+                console.error('Failed to load providers:', error);
+            }
+        }
+
+        async function switchProvider() {
+            const select = document.getElementById('provider-select');
+            const responseDiv = document.getElementById('switch-response');
+
+            try {
+                responseDiv.style.display = 'block';
+                responseDiv.textContent = '切换中...';
+
+                const data = await apiCall(`/llm/providers/${select.value}/switch`, {
+                    method: 'POST'
+                });
+
+                responseDiv.textContent = JSON.stringify(data, null, 2);
+
+                // 刷新提供商列表
+                loadProviders();
+
+            } catch (error) {
+                responseDiv.textContent = `错误: ${error.message}`;
+            }
+        }
+
+        // 聊天测试功能
+        async function testChat() {
+            const prompt = document.getElementById('chat-prompt').value;
+            const model = document.getElementById('chat-model').value;
+            const temperature = parseFloat(document.getElementById('chat-temperature').value);
+            const responseDiv = document.getElementById('chat-response');
+
+            if (!prompt.trim()) {
+                alert('请输入提示词');
+                return;
+            }
+
+            try {
+                responseDiv.style.display = 'block';
+                responseDiv.textContent = '发送请求中...';
+
+                const data = await apiCall('/llm/test/chat', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        provider_id: 'mimo',
+                        model: model,
+                        prompt: prompt,
+                        temperature: temperature,
+                        max_tokens: 100
+                    })
+                });
+
+                responseDiv.textContent = JSON.stringify(data, null, 2);
+
+            } catch (error) {
+                responseDiv.textContent = `错误: ${error.message}`;
+            }
+        }
+
+        // 流式测试功能
+        async function testStreaming() {
+            const prompt = document.getElementById('stream-prompt').value;
+            const responseDiv = document.getElementById('stream-response');
+
+            if (!prompt.trim()) {
+                alert('请输入提示词');
+                return;
+            }
+
+            try {
+                responseDiv.style.display = 'block';
+                responseDiv.textContent = '发送请求中...\n\n';
+
+                const response = await fetch(`${API_BASE}/llm/test/chat/stream`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        provider_id: 'mimo',
+                        model: 'gpt-4-turbo-preview',
+                        prompt: prompt,
+                        stream: true
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                while (true) {
+                    const { done, value } = await reader.read();
+
+                    if (done) break;
+
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                if (data.content) {
+                                    responseDiv.textContent += data.content;
+                                    responseDiv.scrollTop = responseDiv.scrollHeight;
+                                }
+                            } catch (e) {
+                                console.error('Failed to parse JSON:', line);
+                            }
+                        }
+                    }
+                }
+
+                responseDiv.textContent += '\n\n流式传输完成';
+
+            } catch (error) {
+                responseDiv.textContent += `\n\n错误: ${error.message}`;
+            }
+        }
+
+        // 批量测试功能
+        async function testBatch() {
+            const count = parseInt(document.getElementById('batch-count').value);
+            const concurrent = parseInt(document.getElementById('batch-concurrent').value);
+            const responseDiv = document.getElementById('batch-response');
+
+            try {
+                responseDiv.style.display = 'block';
+                responseDiv.textContent = `准备进行 ${count} 次测试，并发数 ${count}...\n\n`;
+
+                // 创建测试请求
+                const requests = Array.from({ length: count }, (_, i) => ({
+                    provider_id: 'mimo',
+                    model: 'gpt-4-turbo-preview',
+                    prompt: `测试问题 ${i + 1}: 请简单回答 "测试成功"`,
+                    temperature: 0.7,
+                    max_tokens: 50
+                }));
+
+                const data = await apiCall('/llm/test/batch', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        requests: requests,
+                        concurrent: concurrent,
+                        delay_between: 0.5
+                    })
+                });
+
+                responseDiv.textContent = JSON.stringify(data, null, 2);
+
+            } catch (error) {
+                responseDiv.textContent = `错误: ${error.message}`;
+            }
+        }
+
+        // 清除响应功能
+        function clearChatResponse() {
+            document.getElementById('chat-response').style.display = 'none';
+        }
+
+        function clearStreamResponse() {
+            const responseDiv = document.getElementById('stream-response');
+            responseDiv.style.display = 'none';
+            responseDiv.textContent = '';
+        }
+
+        function clearBatchResponse() {
+            document.getElementById('batch-response').style.display = 'none';
+        }
+
+        // 页面加载时初始化
+        window.onload = function() {
+            // 检查 API 是否可用
+            fetch(`${API_BASE}/health`)
+                .then(response => {
+                    if (response.ok) {
+                        console.log('API 服务正常运行');
+                    } else {
+                        console.warn('API 服务可能未启动');
+                    }
+                })
+                .catch(error => {
+                    console.error('无法连接到 API 服务:', error);
+                    alert('警告: 无法连接到后端服务，请确保服务已启动');
+                });
+        };
+    </script>
+</body>
+</html>
